@@ -188,7 +188,8 @@ The `34-antigravity` stage installs Google's official `agy` CLI on
 supported Linux/macOS hosts if it is missing. An existing installation
 is preserved. App-owned `~/.gemini/antigravity-cli/settings.json`
 is seeded once from a version-controlled template, using the
-`request-review` permission policy; later user changes are preserved.
+`request-review` permission policy and configuring the `ccstatusline`-formatted
+status line (`~/.gemini/antigravity-cli/statusline.sh`); later user changes are preserved.
 
 The CLI reads the already managed global `~/.gemini/AGENTS.md`,
 `logic-adversary` agent and shared Pensieve skill. The `35-mcp` stage
