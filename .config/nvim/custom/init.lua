@@ -30,7 +30,7 @@ local function adapt_setup(name, transform)
   return adapt_import(name, function(plugin)
     return setmetatable({
       setup = function(opts, ...)
-        transform(opts)
+        transform(opts, ...)
         return plugin.setup(opts, ...)
       end,
     }, { __index = plugin })
@@ -39,8 +39,11 @@ end
 
 local integrations = custom("integrations")
 upstream("usr.lazy", {
-  require = adapt_setup("lazy", function(spec)
+  require = adapt_setup("lazy", function(spec, opts)
     vim.list_extend(spec, custom("plugins"))
+    -- Unlimited parallel git processes burst more DNS queries than the network
+    -- answers ("Could not resolve host: github.com").
+    opts.concurrency = vim.uv.available_parallelism()
   end),
 })
 upstream("usr.cmp", { require = adapt_import("cmp", integrations.cmp) })
