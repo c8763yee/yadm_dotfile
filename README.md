@@ -1,6 +1,6 @@
 # yadm dotfiles
 
-The repository is laid out as the target `$HOME` tree. yadm owns configuration files directly; bootstrap provisions packages, external projects, services, privileged system integration, and the Neovim configuration generated from its upstream submodule and personal patch.
+The repository is laid out as the target `$HOME` tree. yadm owns configuration files directly; bootstrap provisions packages, external projects, services, privileged system integration, and Neovim's upstream configuration files.
 
 ## Profiles
 
@@ -35,7 +35,7 @@ Bootstrap stages are independent and ordered:
 └── bootstrap.d/
     ├── 10-packages   # Linux base packages / macOS Brewfile
     ├── 20-desktop    # KDE / Niri / HyDE profile (Linux only)
-    ├── 25-nvim       # pinned upstream Neovim configuration + personal patch
+    ├── 25-nvim       # pinned upstream Neovim configuration
     ├── 30-user       # shell, tmux, Claude, shared skills, crontab
     ├── 34-antigravity # Antigravity CLI installation and settings
     ├── 35-mcp        # MCP registration
@@ -46,7 +46,9 @@ Shared package-manager primitives live in `.config/yadm/lib/`. Track configurati
 
 ## Neovim configuration
 
-The upstream [Martins3/My-Linux-Config](https://github.com/Martins3/My-Linux-Config) is pinned as a submodule at `~/.config/nvim-local/My-Linux-Config`. The tracked `~/.config/nvim-local/overrides.patch` contains personal changes. Bootstrap initializes the submodule and merges the patch into `~/.config/nvim/` using `sync-nvim`. The active directory is ignored by yadm. The submodule remains clean, and the local `lazy-lock.json` is preserved.
+The upstream [Martins3/My-Linux-Config](https://github.com/Martins3/My-Linux-Config) is pinned as a submodule at `~/.config/nvim-local/My-Linux-Config`. Bootstrap initializes the submodule and copies its `nvim/` files into `~/.config/nvim/` using `sync-nvim`.
+
+All personal Lua lives under `~/.config/nvim/custom/` and is tracked by yadm, together with the symlink `lua/usr.lua -> ../custom/init.lua`. The upstream `init.vim` calls `require('usr')`, which normally finds the symlink first. The custom entry point hooks the relevant setup calls and then loads the original `usr/init.lua`. Plugin specs are merged before lazy.nvim initializes, and personal options are applied after upstream startup. No upstream file is patched. This relies on the pinned upstream's Lua entry point and Neovim's default module loader before lazy.nvim enables its cache.
 
 To install or regenerate the configuration independently of bootstrap:
 
@@ -56,9 +58,17 @@ sync-nvim --check
 sync-nvim
 ```
 
-To retain new personal edits made in `~/.config/nvim/`, run `sync-nvim --capture` while the submodule still points to the matching upstream version. Review and commit the resulting patch with yadm. To update upstream, run `yadm submodule update --remote -- .config/nvim-local/My-Linux-Config`, then `sync-nvim --check` and `sync-nvim`. Review and commit the new gitlink after resolving any patch conflicts. The sync backs up the active files in `~/.local/state/nvim-sync/`; files that disappear from upstream are left in place unless the personal patch explicitly deletes them.
+To change personal settings, edit the Lua files in `~/.config/nvim/custom/` and commit them with yadm. To update upstream, run `yadm submodule update --remote -- .config/nvim-local/My-Linux-Config`, then `sync-nvim --check` and `sync-nvim`. Review and commit the new gitlink. The sync backs up the active files in `~/.local/state/nvim-sync/` and preserves `lazy-lock.json` and existing local-only files. Upstream files that disappear are left in place.
 
-When migrating an existing machine from tracked Neovim files, back up `~/.config/nvim/` before pulling the migration commit, especially if it contains additional local edits. After the pull, run the installation commands above and bring any additional changes back from that backup before capturing the patch.
+Direct file overlay also works with the current upstream layout:
+
+```bash
+cp -a ~/.config/nvim-local/My-Linux-Config/nvim/. ~/.config/nvim/
+```
+
+Keep `custom/` and `lua/usr.lua` when using a tool that deletes extra destination files. The sync command checks that upstream has not introduced either reserved path.
+
+When migrating an existing machine from tracked Neovim files, back up `~/.config/nvim/` before pulling the migration commit, especially if it contains additional local edits. After the pull, run the installation commands above and port any additional settings from the backup into `custom/`.
 
 ## macOS installation
 

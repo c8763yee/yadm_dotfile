@@ -1,5 +1,9 @@
-# Generated Neovim configuration (upstream submodule + personal patch).
-/.config/nvim/
+# Upstream Neovim files are installed from the submodule. Track custom Lua and its entry point.
+/.config/nvim/*
+!/.config/nvim/custom/
+!/.config/nvim/lua/
+/.config/nvim/lua/*
+!/.config/nvim/lua/usr.lua
 */hypr/monitor.conf
 /tests/images/
 /tests/vms/

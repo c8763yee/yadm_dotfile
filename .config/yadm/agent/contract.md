@@ -9,9 +9,9 @@ unrelated repositories.
 - yadm tracks the **final $HOME target paths**. Bootstrap provisions external
   packages, users, services and integrations; it must not reintroduce generic
   config copy/symlink deployment.
-- Neovim is an explicit exception: yadm tracks the pinned upstream submodule
-  and the personal patch under `.config/nvim-local/`. The `25-nvim` stage
-  generates `.config/nvim/` without changing the submodule or the patch.
+- Neovim is an explicit exception: yadm tracks the pinned upstream submodule,
+  `.config/nvim/custom/` and the `lua/usr.lua` entry point. The `25-nvim` stage
+  installs upstream files without changing the submodule or the custom Lua.
 - Preserve user files, existing local settings and yadm alternate classes.
   Do not silently overwrite foreign links or force a checkout during migration.
 - HyDE-synchronized targets belong to HyDE, preserved extension points belong

@@ -1,2 +1,0 @@
-# Unified diff context lines intentionally have a leading space.
-/.config/nvim-local/overrides.patch whitespace=-blank-at-eol
