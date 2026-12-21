@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+submodule_path=.config/nvim-local/My-Linux-Config
+cd "$HOME"
+yadm submodule update --init --recursive --checkout -- "$submodule_path"
+exec "$HOME/.local/bin/sync-nvim"

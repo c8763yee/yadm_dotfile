@@ -14,6 +14,7 @@ git-delta
 # Network
 curl
 wget
+rsync
 
 # Build tools
 base-devel

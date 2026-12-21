@@ -1,6 +1,6 @@
 # yadm dotfiles
 
-The repository is laid out as the target `$HOME` tree. yadm owns configuration files directly; bootstrap only provisions packages, external projects, services, and privileged system integration.
+The repository is laid out as the target `$HOME` tree. yadm owns configuration files directly; bootstrap provisions packages, external projects, services, privileged system integration, and the Neovim configuration generated from its upstream submodule and personal patch.
 
 ## Profiles
 
@@ -35,13 +35,30 @@ Bootstrap stages are independent and ordered:
 └── bootstrap.d/
     ├── 10-packages   # Linux base packages / macOS Brewfile
     ├── 20-desktop    # KDE / Niri / HyDE profile (Linux only)
+    ├── 25-nvim       # pinned upstream Neovim configuration + personal patch
     ├── 30-user       # shell, tmux, Claude, shared skills, crontab
     ├── 34-antigravity # Antigravity CLI installation and settings
     ├── 35-mcp        # MCP registration
     └── 40-system     # binaries and systemd integration (Linux only)
 ```
 
-Shared package-manager primitives live in `.config/yadm/lib/`. Do not add config-copy or symlink deployment code back into bootstrap; if a file belongs in `$HOME`, track it at that path with yadm.
+Shared package-manager primitives live in `.config/yadm/lib/`. Track configuration files at their final `$HOME` paths with yadm, except for the generated Neovim configuration described below.
+
+## Neovim configuration
+
+The upstream [Martins3/My-Linux-Config](https://github.com/Martins3/My-Linux-Config) is pinned as a submodule at `~/.config/nvim-local/My-Linux-Config`. The tracked `~/.config/nvim-local/overrides.patch` contains personal changes. Bootstrap initializes the submodule and merges the patch into `~/.config/nvim/` using `sync-nvim`. The active directory is ignored by yadm. The submodule remains clean, and the local `lazy-lock.json` is preserved.
+
+To install or regenerate the configuration independently of bootstrap:
+
+```bash
+yadm submodule update --init --recursive -- .config/nvim-local/My-Linux-Config
+sync-nvim --check
+sync-nvim
+```
+
+To retain new personal edits made in `~/.config/nvim/`, run `sync-nvim --capture` while the submodule still points to the matching upstream version. Review and commit the resulting patch with yadm. To update upstream, run `yadm submodule update --remote -- .config/nvim-local/My-Linux-Config`, then `sync-nvim --check` and `sync-nvim`. Review and commit the new gitlink after resolving any patch conflicts. The sync backs up the active files in `~/.local/state/nvim-sync/`; files that disappear from upstream are left in place unless the personal patch explicitly deletes them.
+
+When migrating an existing machine from tracked Neovim files, back up `~/.config/nvim/` before pulling the migration commit, especially if it contains additional local edits. After the pull, run the installation commands above and bring any additional changes back from that backup before capturing the patch.
 
 ## macOS installation
 

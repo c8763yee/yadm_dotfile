@@ -1,0 +1,142 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+usage() {
+  cat <<'EOF'
+Usage: sync-nvim [--check | --capture] [My-Linux-Config checkout or nvim directory]
+
+  (default)  Apply the saved personal patch to upstream and update individual files.
+  --check    Preview the update without modifying the active configuration.
+  --capture  Save current personal changes against the matching upstream version.
+
+The default source is ~/.config/nvim-local/My-Linux-Config (Git submodule).
+The patch is stored in ~/.config/nvim-local/overrides.patch.
+The active directory is $XDG_CONFIG_HOME/nvim (default XDG_CONFIG_HOME: ~/.config).
+Existing lazy-lock.json and unmanaged files are preserved.
+EOF
+}
+
+fail() {
+  printf '%s\n' "$*" >&2
+  exit 1
+}
+
+mode=sync
+case "${1:-}" in
+  --check) mode=check; shift ;;
+  --capture) mode=capture; shift ;;
+  -h|--help) usage; exit 0 ;;
+esac
+if [[ $# -gt 1 ]]; then
+  usage >&2
+  exit 2
+fi
+
+config_home=${XDG_CONFIG_HOME:-"$HOME/.config"}
+config_dir="$config_home/nvim"
+overlay_dir=${NVIM_LOCAL_DIR:-"$HOME/.config/nvim-local"}
+patch_file="$overlay_dir/overrides.patch"
+requested_source=${1:-"$overlay_dir/My-Linux-Config"}
+[[ -d "$requested_source" ]] || fail "Upstream checkout is missing: $requested_source (initialize the submodule first)."
+source_dir=$(cd -- "$requested_source" && pwd -P)
+if [[ $# -eq 0 ]]; then
+  checkout_root=$(git -C "$source_dir" rev-parse --show-toplevel) || fail "Initialize the upstream submodule first."
+  [[ "$checkout_root" == "$source_dir" ]] || fail "Expected a separate upstream Git checkout: $source_dir"
+  checkout_changes=$(git -C "$source_dir" status --porcelain)
+  [[ -z "$checkout_changes" ]] || fail "Upstream submodule has local changes; resolve them before syncing."
+fi
+if [[ -f "$source_dir/nvim/init.vim" ]]; then
+  source_dir="$source_dir/nvim"
+fi
+[[ -f "$source_dir/init.vim" && -f "$source_dir/lua/usr/lazy.lua" ]] ||
+  fail "Expected a My-Linux-Config nvim directory: $source_dir"
+[[ ! -L "$config_dir" ]] || fail "Active config is a symbolic link: $config_dir"
+if [[ -d "$config_dir" && "$source_dir" == "$(cd -- "$config_dir" && pwd -P)" ]]; then
+  fail "Use a separate, clean upstream checkout as the source."
+fi
+
+work_dir=$(mktemp -d "${TMPDIR:-/tmp}/nvim-sync.XXXXXX")
+trap 'rm -rf -- "$work_dir"' EXIT
+mkdir "$work_dir/upstream"
+copy_options=(--archive --exclude=/lazy-lock.json --exclude=/.git)
+rsync "${copy_options[@]}" "$source_dir/" "$work_dir/upstream/"
+
+if [[ "$mode" == capture ]]; then
+  [[ -d "$config_dir" ]] || fail "Active configuration is missing: $config_dir"
+  mkdir "$work_dir/current"
+  rsync "${copy_options[@]}" "$config_dir/" "$work_dir/current/"
+  diff_status=0
+  git -C "$work_dir" diff --no-index --no-color --no-ext-diff --no-renames --binary \
+    upstream current > "$work_dir/overrides.patch" || diff_status=$?
+  [[ "$diff_status" -le 1 ]] || fail "Unable to generate personal patch."
+  if [[ -s "$work_dir/overrides.patch" ]]; then
+    git -C "$work_dir/upstream" apply -p2 --check "$work_dir/overrides.patch"
+  fi
+  mkdir -p "$overlay_dir"
+  install -m 644 "$work_dir/overrides.patch" "$patch_file"
+  printf 'Saved personal changes to %s\n' "$patch_file"
+  exit 0
+fi
+
+[[ -f "$patch_file" ]] || fail "Personal patch is missing: $patch_file"
+find "$work_dir/upstream" -type f -print0 > "$work_dir/upstream-files"
+if [[ -s "$patch_file" ]]; then
+  git -C "$work_dir/upstream" apply -p2 --check "$patch_file" ||
+    fail "Upstream changes conflict with the personal patch. Active configuration was not modified."
+  git -C "$work_dir/upstream" apply -p2 "$patch_file"
+fi
+
+# Refuse incompatible file types or links in paths that would be updated.
+while IFS= read -r -d '' path; do
+  relative_path=${path#"$work_dir/upstream/"}
+  destination="$config_dir/$relative_path"
+  if [[ -L "$path" || -L "$destination" ]]; then
+    fail "Symbolic link in update path: $relative_path"
+  fi
+  if [[ -e "$destination" ]]; then
+    if [[ -d "$path" && ! -d "$destination" ]] || [[ -f "$path" && ! -f "$destination" ]]; then
+      fail "Incompatible destination file type: $destination"
+    fi
+  fi
+done < <(find "$work_dir/upstream" -mindepth 1 -print0)
+
+# A deletion explicitly recorded in the patch is also part of the overlay.
+# Other files at the destination are left alone.
+while IFS= read -r -d '' path; do
+  [[ ! -e "$path" && ! -L "$path" ]] || continue
+  relative_path=${path#"$work_dir/upstream/"}
+  destination="$config_dir/$relative_path"
+  [[ ! -L "$destination" ]] || fail "Symbolic link in deletion path: $destination"
+  relative_parent=$(dirname -- "$relative_path")
+  while [[ "$relative_parent" != . ]]; do
+    [[ ! -L "$config_dir/$relative_parent" ]] || fail "Symbolic link in deletion path: $relative_parent"
+    relative_parent=$(dirname -- "$relative_parent")
+  done
+  if [[ -e "$destination" ]]; then
+    [[ -f "$destination" ]] || fail "Incompatible destination file type: $destination"
+    printf '%s\0' "$destination"
+  fi
+done < "$work_dir/upstream-files" > "$work_dir/deletions"
+
+update_options=("${copy_options[@]}" --no-times --checksum --itemize-changes)
+if [[ "$mode" == check ]]; then
+  while IFS= read -r -d '' destination; do
+    printf 'Delete %s\n' "$destination"
+  done < "$work_dir/deletions"
+  rsync "${update_options[@]}" --dry-run "$work_dir/upstream/" "$config_dir/"
+  exit 0
+fi
+
+backup_root=${XDG_STATE_HOME:-"$HOME/.local/state"}/nvim-sync
+mkdir -p "$backup_root"
+backup_dir=$(mktemp -d "$backup_root/backup.XXXXXX")
+if [[ -d "$config_dir" ]]; then
+  rsync --archive "$config_dir/" "$backup_dir/"
+fi
+printf 'Backup: %s\n' "$backup_dir"
+mkdir -p "$config_dir"
+rsync "${update_options[@]}" "$work_dir/upstream/" "$config_dir/"
+while IFS= read -r -d '' destination; do
+  rm -- "$destination"
+done < "$work_dir/deletions"
+printf 'Updated %s with personal changes.\n' "$config_dir"

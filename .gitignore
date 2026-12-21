@@ -1,4 +1,5 @@
-*/nvim/lazy-lock.json
+# Generated Neovim configuration (upstream submodule + personal patch).
+/.config/nvim/
 */hypr/monitor.conf
 /tests/images/
 /tests/vms/

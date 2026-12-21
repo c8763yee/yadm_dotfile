@@ -1,0 +1,3 @@
+[submodule ".config/nvim-local/My-Linux-Config"]
+	path = .config/nvim-local/My-Linux-Config
+	url = https://github.com/Martins3/My-Linux-Config.git

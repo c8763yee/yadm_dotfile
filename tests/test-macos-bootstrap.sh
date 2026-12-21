@@ -76,7 +76,7 @@ fi
 grep -q 'xcode-select --install' "$TEST_LOG"
 ! grep -q 'brew bundle' "$TEST_LOG"
 
-for name in 10-packages 20-desktop 30-user 34-antigravity 35-mcp 40-system; do
+for name in 10-packages 20-desktop 25-nvim 30-user 34-antigravity 35-mcp 40-system; do
     cat >"$XDG_CONFIG_HOME/yadm/bootstrap.d/$name" <<'STUB'
 #!/bin/sh
 basename "$0" >>"$TEST_LOG"
@@ -87,6 +87,7 @@ done
 env -u YADM_CLASS sh "$repo/.config/yadm/bootstrap"
 grep -q '^yadm config local.class MacOS$' "$TEST_LOG"
 grep -q '^10-packages$' "$TEST_LOG"
+grep -q '^25-nvim$' "$TEST_LOG"
 grep -q '^30-user$' "$TEST_LOG"
 grep -q '^35-mcp$' "$TEST_LOG"
 ! grep -q '^20-desktop$' "$TEST_LOG"
@@ -98,6 +99,7 @@ if [[ -e /etc/os-release ]]; then
     : >"$TEST_LOG"
     TEST_OS=Linux YADM_CLASS=Base sh "$repo/.config/yadm/bootstrap"
     grep -q '^20-desktop$' "$TEST_LOG"
+    grep -q '^25-nvim$' "$TEST_LOG"
     grep -q '^40-system$' "$TEST_LOG"
 fi
 echo 'PASS mocked macOS bootstrap'
