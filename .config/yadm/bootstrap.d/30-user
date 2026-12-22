@@ -2,10 +2,35 @@
 . "${XDG_CONFIG_HOME:-$HOME/.config}/yadm/lib/env.sh"
 
 install_oh_my_tmux() {
-	if [[ ! -d $HOME/.tmux/plugins/tpm ]]; then
-		mkdir -p "$HOME/.tmux/plugins"
-		git clone https://github.com/tmux-plugins/tpm "$HOME/.tmux/plugins/tpm"
+	local plugins="$HOME/.tmux/plugins"
+	local socket_dir status=0
+	if [[ ! -d $plugins/tpm ]]; then
+		mkdir -p "$plugins"
+		git clone https://github.com/tmux-plugins/tpm "$plugins/tpm" || return 1
 	fi
+
+	# tpm reads its target directory from a tmux server. Use a private one so
+	# that running sessions are not touched.
+	socket_dir=$(mktemp -d) || return 1
+	(
+		unset TMUX
+		export TMUX_TMPDIR="$socket_dir"
+		tmux -f /dev/null new-session -d &&
+			tmux set-environment -g TMUX_PLUGIN_MANAGER_PATH "$plugins/" &&
+			"$plugins/tpm/bin/install_plugins"
+	) || status=$?
+	env -u TMUX TMUX_TMPDIR="$socket_dir" tmux kill-server 2>/dev/null || :
+	rm -rf -- "$socket_dir"
+	return "$status"
+}
+
+# The managed crontab loads zinit without an interactive shell, which would
+# otherwise be the first thing to install it (see .config/zsh/zinit.zsh).
+install_zinit() {
+	local zinit_home="$HOME/.local/share/zinit"
+	[[ -f $zinit_home/zinit.git/zinit.zsh ]] && return 0
+	mkdir -p "$zinit_home" && chmod g-rwX "$zinit_home" || return 1
+	git clone https://github.com/zdharma-continuum/zinit "$zinit_home/zinit.git"
 }
 
 setup_zsh() {
@@ -172,6 +197,7 @@ apply_crontab() {
 setup_claude_code || exit 1
 install_oh_my_tmux || exit 1
 setup_zsh || exit 1
+install_zinit || exit 1
 if [[ "$(uname -s)" != Darwin ]]; then
 	apply_crontab || exit 1
 fi
