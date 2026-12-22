@@ -50,13 +50,25 @@ if [ "$CLASS" = MacOS ]; then
     eval "$brew_env"
 fi
 
+BOOTSTRAP_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/yadm/bootstrap.d"
+# Reject a stage that cannot run before changing anything. This covers every
+# stage, including those the selected class skips: a lost execute bit is a
+# repository defect, not a way to disable a stage.
+stages=0
+for script in "$BOOTSTRAP_DIR"/*; do
+    [ -e "$script" ] || [ -L "$script" ] || continue
+    if [ ! -f "$script" ] || [ ! -x "$script" ]; then
+        echo "Bootstrap stage 不是可執行檔: $script" >&2; exit 1
+    fi
+    stages=$((stages + 1))
+done
+[ "$stages" -gt 0 ] || { echo "找不到 bootstrap stage: $BOOTSTRAP_DIR" >&2; exit 1; }
+
 yadm config local.class "$CLASS" || exit 1
 yadm alt || exit 1
 echo "已設定 class: $CLASS"
 echo ""
-BOOTSTRAP_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/yadm/bootstrap.d"
 for script in "$BOOTSTRAP_DIR"/*; do
-    [ -x "$script" ] || continue
     case "$CLASS:$(basename "$script")" in
         MacOS:20-desktop|MacOS:40-system) continue ;;
     esac

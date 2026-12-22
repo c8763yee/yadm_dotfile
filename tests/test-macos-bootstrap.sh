@@ -102,4 +102,27 @@ if [[ -e /etc/os-release ]]; then
     grep -q '^25-nvim$' "$TEST_LOG"
     grep -q '^40-system$' "$TEST_LOG"
 fi
+
+# A stage that lost its execute bit must stop bootstrap before any side effect.
+for stage_file in "$repo"/.config/yadm/bootstrap.d/*; do
+    [[ -f "$stage_file" && -x "$stage_file" ]] || {
+        echo "Tracked stage is not executable: $stage_file" >&2; exit 1
+    }
+done
+expect_rejected() {
+    : >"$TEST_LOG"
+    if env -u YADM_CLASS sh "$repo/.config/yadm/bootstrap" >/dev/null 2>"$tmp/err"; then
+        echo "Bootstrap accepted an unusable stage: $1" >&2; exit 1
+    fi
+    grep -q "$1" "$tmp/err"
+    [[ ! -s "$TEST_LOG" ]]
+}
+stub_stage="$XDG_CONFIG_HOME/yadm/bootstrap.d/30-user"
+chmod -x "$stub_stage"
+expect_rejected 'bootstrap.d/30-user'
+rm "$stub_stage"
+ln -s missing-target "$stub_stage"
+expect_rejected 'bootstrap.d/30-user'
+rm "$XDG_CONFIG_HOME/yadm/bootstrap.d/"*
+expect_rejected 'bootstrap.d$'
 echo 'PASS mocked macOS bootstrap'
