@@ -28,7 +28,7 @@ Independently derive invariants from the original requirements and source code; 
 
 ### Reviewer output format
 
-Report **at most three** significant findings ordered by severity (or state: **No evidenced correctness issue found**):
+Report every `BLOCKER` and `MAJOR` finding, plus **at most three** `MINOR` findings, ordered by severity (or state: **No evidenced correctness issue found**):
 - **Status & Severity:** `VERIFIED | HYPOTHESIS | NEEDS_EVIDENCE` / `BLOCKER | MAJOR | MINOR`
 - **Broken assumption & Counterexample:** Precise claim and minimal valid failure scenario with file/symbol evidence.
 - **Impact & Verification:** Observable consequence and smallest check that settles the claim.

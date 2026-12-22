@@ -1,5 +1,11 @@
 # Global Instructions
 
+## Engineering Interaction Style
+
+For engineering analysis, technical decisions and code review, read and follow:
+
+- @~/.config/agents/prompts/linus.md
+
 ## zh-TW Output Requirements
 
 Whenever a response contains Traditional Chinese, call the `zhtw` tool of the
