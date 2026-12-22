@@ -179,6 +179,7 @@ install_wm_packages() {
 		[[ "$DISTRO" != "arch" ]] && echo "Hyprland 僅支援 Arch Linux，跳過 WM 安裝" && return
 		install_yay || return 1
 		ensure_pipewire_jack_provider || return 1
+		install_xorg_group || return 1
 		install_packages "$wm_txt" || return 1
 		rustup default stable || return 1
 		yay -S --noconfirm --needed $(grep -v '^#' "$PACKAGES_DIR/wm/hyprland-aur.txt") || return 1

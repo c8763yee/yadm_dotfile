@@ -8,6 +8,7 @@ on:
       - '.config/yadm/lib/**'
       - '.config/yadm/packages/Brewfile.MacOS'
       - 'tests/test-macos-bootstrap.sh'
+      - 'tests/test-xorg-group.sh'
       - '.github/workflows/macos-bootstrap.yml'
   pull_request:
     paths:
@@ -16,6 +17,7 @@ on:
       - '.config/yadm/lib/**'
       - '.config/yadm/packages/Brewfile.MacOS'
       - 'tests/test-macos-bootstrap.sh'
+      - 'tests/test-xorg-group.sh'
       - '.github/workflows/macos-bootstrap.yml'
 
 jobs:
@@ -24,6 +26,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: bash tests/test-macos-bootstrap.sh
+      - run: bash tests/test-xorg-group.sh
       - run: |
           sh -n .config/yadm/bootstrap
           for script in .config/yadm/bootstrap.d/* .config/yadm/lib/*.sh; do

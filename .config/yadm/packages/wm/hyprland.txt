@@ -24,7 +24,7 @@ pipewire-jack
 pipewire-pulse
 wireplumber
 pavucontrol
-xorg
+# The xorg group is installed by install_xorg_group (lib/packages.sh).
 xorg-xwayland
 xdg-desktop-portal-hyprland
 xdg-desktop-portal-gtk

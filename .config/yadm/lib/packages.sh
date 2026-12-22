@@ -150,6 +150,28 @@ install_packages() {
 	[[ ${#pkgs[@]} -gt 0 ]] && pkg_install "${pkgs[@]}"
 }
 
+# HyDE needs the xorg group beforehand, but its installer may enable Chaotic
+# AUR, whose -git builds join the same group and conflict with the official
+# packages. Install only the members from extra, and skip those already
+# satisfied, including by a -git build that provides them.
+install_xorg_group() {
+	local group official wanted missing status=0
+	group=$(pacman -Sgq xorg) || return 1
+	official=$(pacman -Slq extra) || return 1
+	wanted=$(grep -Fxf <(printf '%s\n' "$official") <<<"$group") || {
+		echo "extra 沒有 xorg 群組的套件" >&2
+		return 1
+	}
+	local -a members pkgs
+	mapfile -t members <<<"$wanted"
+	# pacman -T prints unsatisfied packages and exits 127 when there are any.
+	missing=$(pacman -T "${members[@]}") || status=$?
+	((status == 0 || status == 127)) || return "$status"
+	[[ -n "$missing" ]] || return 0
+	mapfile -t pkgs <<<"$missing"
+	pkg_install "${pkgs[@]/#/extra/}"
+}
+
 install_yay() {
 	command -v yay >/dev/null 2>&1 && return 0
 	sudo pacman -S --noconfirm --needed base-devel
