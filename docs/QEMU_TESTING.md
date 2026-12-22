@@ -932,7 +932,7 @@ Zsh：
 
 ```bash
 TMUX=1 SSH_TTY= zsh -lic \
-  'whence -w _gocker >/dev/null && echo ZSH_OK'
+  '(( ${+_comps[gocker]} )) && echo ZSH_OK'
 ```
 
 GUI session：

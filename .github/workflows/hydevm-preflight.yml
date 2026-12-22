@@ -118,7 +118,7 @@ jobs:
           test "$plugin_before" = "$(ssh_guest "sha256sum ~/.config/zsh/plugin.zsh" | cut -d' ' -f1)"
           test "$zshrc_before" = "$(ssh_guest "sha256sum ~/.config/zsh/.zshrc" | cut -d' ' -f1)"
 
-          ssh_guest "TMUX=1 SSH_TTY= zsh -lic 'whence -w _gocker >/dev/null && echo ZSH_OK'" | grep -q ZSH_OK
+          ssh_guest "TMUX=1 SSH_TTY= zsh -lic '(( \${+_comps[gocker]} )) && echo ZSH_OK'" | grep -q ZSH_OK
 
           echo "===== yadm status ====="
           ssh_guest "yadm status --short"
