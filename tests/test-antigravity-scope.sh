@@ -61,7 +61,8 @@ chmod +x "$HOME/.local/bin/agy"
 INSTALLER
 MOCK_CURL
 chmod +x "$tmp/mockbin/curl"
-PATH="$tmp/mockbin:$PATH" bash "$root/.config/yadm/bootstrap.d/34-antigravity"
+# Exclude the caller's PATH: a real agy there would hide the missing-binary case.
+PATH="$tmp/mockbin:/usr/bin:/bin" bash "$root/.config/yadm/bootstrap.d/34-antigravity"
 [[ -x "$HOME/.local/bin/agy" ]]
 
 test ! -e "$HOME/.pensieve"
