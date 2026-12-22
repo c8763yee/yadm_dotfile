@@ -1,1 +1,1 @@
-@daily zsh -c 'zinit update --parallel $(nproc) && zinit self-update'
+@daily zsh -c 'source "$HOME/.local/share/zinit/zinit.git/zinit.zsh" && zinit update --all --parallel $(nproc)'
